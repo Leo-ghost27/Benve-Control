@@ -76,6 +76,13 @@ export default async function DashboardLayout({
     .eq("organization_id", ctx.org.id)
     .order("end_date", { ascending: false });
 
+  // Unread in-app notifications for this user in this client. If the notifications table is unavailable the badge simply shows nothing.
+  const { count: unreadCount } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", ctx.org.id)
+    .is("read_at", null);
+
   return (
     <div className="flex h-screen overflow-hidden bg-ink text-paper">
       <Sidebar />
@@ -87,6 +94,7 @@ export default async function DashboardLayout({
           workspaces={ctx.workspaces}
           currentOrgId={ctx.org.id}
           periods={(periodRows ?? []) as { id: string; label: string; status: string }[]}
+          unreadCount={unreadCount ?? 0}
         />
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>

@@ -120,3 +120,19 @@ Known limits: ITGC inventory is point-in-time (not period-filtered); follow-up p
 or creation date; evidence completeness measures only requirements documented in the system; retest counts record
 presence of a retest result, not pass/fail; dependent-control impact assessments (Module 4) are not a separate record yet;
 no scheduled/automatic pack generation; no notifications on pack events; `next build` not verified (sandbox cannot reach Google Fonts).
+
+---
+
+## Session B: Phase 2 completion items (merged to main)
+
+Migrations (all applied to live project vubcwckjhmssaideznua and recorded in schema_migrations, verified by query):
+- `20261022000310_phase2_external_read_closure.sql`: restrictive internal-only SELECT on `audit_log`, `review_approvals`, `icfr_changes`.
+- `20261022000320_phase2_itgc_impact.sql`: `itgc_impact_assessments` (auto-flagged when an ITGC/automated-control exception is raised;
+  preparer proposes a reliance conclusion, a reviewer with explicit `review.approve` approves the exact hash-bound version; reopen needs
+  rationale; writes only via `p2_itgc_impact_*`). Report functions `p2_rpt_itgc` / `p2_rpt_backlog` extended.
+- `20261022000330_phase2_notifications.sql`: `notifications` (own rows only, member-checked, no cross-tenant delivery, in-app only) with
+  event triggers for reviews, report packs, impact assessments, follow-ups, CCM alerts, test plans, auditor requests.
+
+UI: `/dashboard/itgc/impact`, `/dashboard/notifications`, bell in the top bar, extra assigned work on My Work.
+Tests: `run_impact_notifications_tests.py` 18/18, `run_external_closure_tests.py` 4/4.
+Not built: scheduled report generation, email delivery, automatic due-date reminders (need a scheduler / mail provider).

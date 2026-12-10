@@ -54,6 +54,7 @@ describe("report helpers", () => {
     expect(recordHref(r("questionnaire"), "p")).toBe("/dashboard/subsidiary-questionnaires/x1");
     expect(recordHref(r("ccm_alert"), "p")).toContain("/dashboard/ccm/exceptions?period=p");
     expect(recordHref(r("deficiency", null), "p")).toBeNull();
+    expect(recordHref(r("itgc_impact"), "p")).toBe("/dashboard/itgc/impact");
     expect(recordHref(r("something_new"), "p")).toBeNull();
   });
   it("external roles may read approved packs but not generate, and have no internal view", () => {

@@ -7,6 +7,7 @@ const TABS = [
   { href: "/dashboard/itgc/controls", label: "ITGC controls" },
   { href: "/dashboard/itgc/automated-controls", label: "Automated controls" },
   { href: "/dashboard/itgc/exceptions", label: "Exception review" },
+  { href: "/dashboard/itgc/impact", label: "Impact assessments" },
 ];
 
 export default function ItgcLayout({ children }: { children: React.ReactNode }) {

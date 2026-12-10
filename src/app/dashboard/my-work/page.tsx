@@ -46,6 +46,23 @@ export default async function MyWork({ searchParams }: { searchParams: { notice?
     .eq("organization_id", orgId).eq("assigned_to", ctx.userId).neq("status", "complete").order("due_date", { ascending: true, nullsFirst: false });
   const myRemediation = (remRows ?? []) as { id: string; title: string; due_date: string | null; status: string }[];
 
+  // Other assigned work (all scoped to this client and to the signed-in user by RLS plus the filters below).
+  const [{ data: fuRows }, { data: alertRows }, { data: impRows }, { data: impQueueRows }, { data: packQueueRows }] = await Promise.all([
+    supabase.from("follow_ups").select("id, followup_ref, description, due_date, status").eq("organization_id", orgId).eq("owner_user_id", ctx.userId).neq("status", "closed").order("due_date", { ascending: true, nullsFirst: false }),
+    supabase.from("ccm_exceptions").select("id, exception_ref, status, severity").eq("organization_id", orgId).eq("assigned_to", ctx.userId).in("status", ["open", "in_review", "in_investigation"]),
+    supabase.from("itgc_impact_assessments").select("id, label, due_date, status").eq("organization_id", orgId).eq("assigned_to", ctx.userId).neq("status", "approved").order("due_date", { ascending: true, nullsFirst: false }),
+    canReview ? supabase.from("itgc_impact_assessments").select("id, label, assessed_by").eq("organization_id", orgId).eq("status", "assessed") : Promise.resolve({ data: [] }),
+    canReview ? supabase.from("report_packs").select("id, title, version, submitted_by").eq("organization_id", orgId).eq("status", "submitted") : Promise.resolve({ data: [] }),
+  ]);
+  type Other = { key: string; kind: string; title: string; due: string | null; status: string; href: string; note?: string };
+  const other: Other[] = [
+    ...((fuRows ?? []) as { id: string; followup_ref: string | null; description: string | null; due_date: string | null; status: string }[]).map((f) => ({ key: `f${f.id}`, kind: "Follow-up", title: f.followup_ref ?? f.description ?? "Follow-up", due: f.due_date, status: f.status, href: "/dashboard/ccm/follow-ups" })),
+    ...((alertRows ?? []) as { id: string; exception_ref: string | null; status: string; severity: string | null }[]).map((a) => ({ key: `a${a.id}`, kind: "CCM alert", title: a.exception_ref ?? "Alert", due: null, status: a.status, href: "/dashboard/ccm/exceptions" })),
+    ...((impRows ?? []) as { id: string; label: string; due_date: string | null; status: string }[]).map((i) => ({ key: `i${i.id}`, kind: "Impact assessment", title: i.label, due: i.due_date, status: i.status, href: "/dashboard/itgc/impact" })),
+    ...((impQueueRows ?? []) as { id: string; label: string; assessed_by: string | null }[]).map((i) => ({ key: `iq${i.id}`, kind: "Impact assessment: review", title: i.label, due: null, status: "assessed", href: "/dashboard/itgc/impact", note: i.assessed_by === ctx.userId ? "You prepared this: a separate reviewer is required" : undefined })),
+    ...((packQueueRows ?? []) as { id: string; title: string; version: number; submitted_by: string | null }[]).map((r) => ({ key: `p${r.id}`, kind: "Report: review", title: `${r.title} v${r.version}`, due: null, status: "submitted", href: `/dashboard/reports/${r.id}`, note: r.submitted_by === ctx.userId ? "You prepared this: a separate reviewer is required" : undefined })),
+  ];
+
   const today = new Date().toISOString().slice(0, 10);
   const open = plans.filter((p) => p.status !== "final");
   const overdue = open.filter((p) => p.due_date && p.due_date < today).length;
@@ -112,6 +129,23 @@ export default async function MyWork({ searchParams }: { searchParams: { notice?
                 <td className="px-3 py-2"><Link className="text-paper underline-offset-2 hover:underline" href="/dashboard/remediation">{t.title}</Link></td>
                 <td className={`px-3 py-2 ${t.due_date && t.due_date < today ? "text-rose-300" : ""}`}>{fmtDate(t.due_date)}</td>
                 <td className="px-3 py-2">{label(t.status)}</td>
+              </tr>
+            ))}</tbody>
+          </TableShell>
+        </div>
+      )}
+      {other.length > 0 && (
+        <div className="mt-8">
+          <h2 className="mb-2 font-display text-lg font-semibold text-paper">Other work assigned to me or awaiting my review ({other.length})</h2>
+          <TableShell>
+            <thead className="bg-panel text-xs text-mute"><tr><Th>Type</Th><Th>Item</Th><Th>Due</Th><Th>Status</Th><Th>Note</Th></tr></thead>
+            <tbody>{other.map((o) => (
+              <tr key={o.key} className="border-t border-line">
+                <td className="px-3 py-2 text-xs text-mute">{o.kind}</td>
+                <td className="px-3 py-2"><Link className="text-paper underline-offset-2 hover:underline" href={o.href}>{o.title}</Link></td>
+                <td className={`px-3 py-2 ${o.due && o.due < today ? "text-rose-300" : ""}`}>{fmtDate(o.due)}{o.due && o.due < today ? " · overdue" : ""}</td>
+                <td className="px-3 py-2">{label(o.status)}</td>
+                <td className="px-3 py-2 text-xs text-mute">{o.note ?? ""}</td>
               </tr>
             ))}</tbody>
           </TableShell>

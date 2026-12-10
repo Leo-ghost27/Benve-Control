@@ -169,3 +169,13 @@ create table if not exists public.evidence_requests (
 alter table public.evidence_requests enable row level security;
 drop policy if exists "org members can view evidence_requests" on public.evidence_requests;
 create policy "org members can view evidence_requests" on public.evidence_requests for select using (is_org_member(organization_id));
+
+-- External-read closure: live tables that the baseline lacks, with the permissive member-read policy they have in production.
+create table if not exists public.review_approvals (id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade, reviewer_name text, comments text, status text default 'pending', created_at timestamptz default now());
+create table if not exists public.icfr_changes (id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade, description text, created_at timestamptz default now());
+alter table public.review_approvals enable row level security;
+alter table public.icfr_changes enable row level security;
+drop policy if exists "org members can view review_approvals" on public.review_approvals;
+create policy "org members can view review_approvals" on public.review_approvals for select using (is_org_member(organization_id));
+drop policy if exists "org members can view icfr_changes" on public.icfr_changes;
+create policy "org members can view icfr_changes" on public.icfr_changes for select using (is_org_member(organization_id));

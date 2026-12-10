@@ -90,6 +90,7 @@ export function recordHref(r: ReportRecord, periodId: string): string | null {
     case "test_plan": return id ? `/dashboard/test-plans/${id}` : null;
     case "itgc_system": case "dependency": return "/dashboard/itgc/systems";
     case "itgc_exception": return "/dashboard/itgc/exceptions";
+    case "itgc_impact": return "/dashboard/itgc/impact";
     case "automated_control": return "/dashboard/itgc/automated-controls";
     case "evidence_request": return id ? `/dashboard/evidence-requests/${id}` : null;
     case "engagement_scope": return id ? `/dashboard/scope/${id}` : null;

@@ -173,7 +173,8 @@ def _():
     s = S["snap1"]
     assert count(s, "itgc", "systems_in_scope") == 1 and count(s, "itgc", "dependencies") == 1 and count(s, "itgc", "gap_no_itgc") == 1
     notes = " ".join(next(x for x in s["sections"] if x["section"] == "itgc")["notes"])
-    assert "point-in-time" in notes and "not yet tracked as separate records" in notes and "reliance decision" in notes
+    assert "point-in-time" in notes and "impact assessments are created" in notes.lower() and "reliance decision" in notes and "not yet tracked" not in notes
+    assert count(s, "itgc", "impact_total") == 0     # no ITGC exception raised in this fixture: impact counts exist and are zero, not missing
 
 @test("10. Evidence completeness uses documented requirements only and never lists file names")
 def _():

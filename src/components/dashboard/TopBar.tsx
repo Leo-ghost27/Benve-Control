@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -14,9 +15,10 @@ type TopBarProps = {
   workspaces?: Workspace[];
   currentOrgId?: string | null;
   periods?: HeaderPeriod[];
+  unreadCount?: number;
 };
 
-export function TopBar({ orgName, userEmail, role, workspaces = [], currentOrgId = null, periods = [] }: TopBarProps) {
+export function TopBar({ orgName, userEmail, role, workspaces = [], currentOrgId = null, periods = [], unreadCount = 0 }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -65,6 +67,11 @@ export function TopBar({ orgName, userEmail, role, workspaces = [], currentOrgId
       <div className="ml-auto mr-4 flex items-center gap-4">
         {currentOrgId && <WorkspaceSwitcher workspaces={workspaces} currentId={currentOrgId} />}
         <HeaderPeriodSelect periods={periods} />
+        <Link href="/dashboard/notifications" className="relative rounded-full border border-line px-3 py-1 text-xs text-paper hover:border-signal"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}>
+          Notifications
+          {unreadCount > 0 && <span className="ml-2 rounded-full bg-signal px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+        </Link>
       </div>
 
       <div className="relative" ref={menuRef}>
