@@ -3,10 +3,10 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 
 run("insert into review_approvals(organization_id,reviewer_name,comments) values (%s,'Reviewer','INTERNAL-REVIEW-COMMENT')", (orgA,))
-run("insert into icfr_changes(organization_id,description) values (%s,'Change to ICFR')", (orgA,))
+run("insert into icfr_changes(organization_id,description) values (%s,'Change to ICFR')", (orgA,))   # not attached to an approved certification
 run("insert into audit_log(organization_id,action,entity_type,metadata) values (%s,'edited','test_plans','{\"note\":\"internal action\"}')", (orgA,))
 
-@test("1. External auditors and viewers can no longer read raw audit events, review comments or the ICFR change log")
+@test("1. External auditors and viewers can no longer read raw audit events or review comments (ICFR changes: only via an approved certification)")
 def _():
     for u in ("ext", "view"):
         as_user(u)
@@ -31,7 +31,8 @@ def _():
 @test("4. The restrictive policy exists exactly once per table and is restrictive")
 def _():
     as_super()
-    rows = q("select tablename, permissive from pg_policies where policyname='p2 internal only raw' and tablename in ('audit_log','review_approvals','icfr_changes') order by 1")
-    assert rows == [("audit_log", "RESTRICTIVE"), ("icfr_changes", "RESTRICTIVE"), ("review_approvals", "RESTRICTIVE")], rows
+    rows = q("select tablename, permissive from pg_policies where policyname='p2 internal only raw' and tablename in ('audit_log','review_approvals') order by 1")
+    assert rows == [("audit_log", "RESTRICTIVE"), ("review_approvals", "RESTRICTIVE")], rows
+    assert q("select count(*) from pg_policies where tablename='icfr_changes' and policyname='p2 internal only raw'")[0][0] == 0   # must not override 000160
 
 finish()

@@ -131,7 +131,7 @@ no scheduled/automatic pack generation; no notifications on pack events; `next b
 ## Session B: Phase 2 completion items (merged to main)
 
 Migrations (all applied to live project vubcwckjhmssaideznua and recorded in schema_migrations, verified by query):
-- `20261022000310_phase2_external_read_closure.sql`: restrictive internal-only SELECT on `audit_log`, `review_approvals`, `icfr_changes`.
+- `20261022000310_phase2_external_read_closure.sql` (+ `...311` fix): restrictive internal-only SELECT on `audit_log`, `review_approvals`. (`icfr_changes` is governed solely by 000160: approved-certification only; an earlier draft overrode that and was removed.)
 - `20261022000320_phase2_itgc_impact.sql`: `itgc_impact_assessments` (auto-flagged when an ITGC/automated-control exception is raised;
   preparer proposes a reliance conclusion, a reviewer with explicit `review.approve` approves the exact hash-bound version; reopen needs
   rationale; writes only via `p2_itgc_impact_*`). Report functions `p2_rpt_itgc` / `p2_rpt_backlog` extended.
