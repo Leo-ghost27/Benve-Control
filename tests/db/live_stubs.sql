@@ -170,6 +170,29 @@ alter table public.evidence_requests enable row level security;
 drop policy if exists "org members can view evidence_requests" on public.evidence_requests;
 create policy "org members can view evidence_requests" on public.evidence_requests for select using (is_org_member(organization_id));
 
+-- Priority 2 external read limits (2): live ICFR reporting tables (Tasks 41-44), minimal shapes + live-style member SELECT policies.
+create table if not exists public.icfr_reports (
+  id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade,
+  as_of_date date, mw_conclusion text, draft_text text,
+  status text not null default 'draft' check (status in ('draft','under_review','approved')), created_at timestamptz not null default now());
+create table if not exists public.certifications (
+  id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade,
+  period text, draft_text text, status text not null default 'draft' check (status in ('draft','under_review','approved')),
+  created_at timestamptz not null default now());
+create table if not exists public.sub_certifications (
+  id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade,
+  certification_id uuid references public.certifications(id) on delete cascade, name text,
+  status text not null default 'pending' check (status in ('signed','pending')));
+create table if not exists public.icfr_changes (
+  id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade,
+  certification_id uuid references public.certifications(id) on delete cascade, description text, created_at timestamptz not null default now());
+do $$ declare t text; begin
+  foreach t in array array['icfr_reports','certifications','sub_certifications','icfr_changes'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "org members can view %s" on public.%I', t, t);
+    execute format('create policy "org members can view %s" on public.%I for select using (is_org_member(organization_id))', t, t);
+  end loop; end $$;
+
 -- External-read closure: live tables that the baseline lacks, with the permissive member-read policy they have in production.
 create table if not exists public.review_approvals (id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade, reviewer_name text, comments text, status text default 'pending', created_at timestamptz default now());
 create table if not exists public.icfr_changes (id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade, description text, created_at timestamptz default now());

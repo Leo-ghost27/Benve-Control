@@ -31,6 +31,11 @@ Append a row whenever you apply a migration to live. Repo file names must sort i
 | 20261025153405 | 20261022000130_phase2_auditor_requests.sql | A |
 | 20261025153856 | 20261022000140_phase2_external_read_limits.sql | A |
 | 20261027082545 | 20261022000150_phase2_deficiency_review.sql | A |
+| 20261101082918 | 20261022000200_phase2_itgc.sql | B (applied by A) |
+| 20261101083114 | 20261022000201_phase2_group_rollup_final_status.sql | B (applied by A) |
+| 20261101083120 | 20261022000250_phase2_itgc_review_alignment.sql | A |
+| 20261101090412 | 20261022000300_phase2_reports.sql | B |
+| 20261209192358 | 20261022000160_phase2_external_read_limits_2.sql | A |
 
 ## Lanes
 **Session A (tenancy / review workflow): Priority 1, 2, 4**
@@ -136,3 +141,8 @@ Migrations (all applied to live project vubcwckjhmssaideznua and recorded in sch
 UI: `/dashboard/itgc/impact`, `/dashboard/notifications`, bell in the top bar, extra assigned work on My Work.
 Tests: `run_impact_notifications_tests.py` 18/18, `run_external_closure_tests.py` 4/4.
 Not built: scheduled report generation, email delivery, automatic due-date reminders (need a scheduler / mail provider).
+
+## Status (end of Phase 2 build)
+- Modules 1-5, Priority 1-2 and the external-read rules are applied to live and tested at the database level (eleven suites: `tests/db/run_*_tests.py`).
+- External roles (external_auditor/viewer): no raw access to workpapers/evidence/ITGC/report packs; they see only approved/issued/shared material. Intentionally open (auditor hub): walkthroughs, evidence_requests, audit_communications, access_settings.
+- NOT verified: browser behavior (see docs/BROWSER_PASS.md), dashboard totals vs records outside Module 5, Vercel env (SUPABASE_SERVICE_ROLE_KEY, Stripe keys).
