@@ -202,3 +202,8 @@ drop policy if exists "org members can view review_approvals" on public.review_a
 create policy "org members can view review_approvals" on public.review_approvals for select using (is_org_member(organization_id));
 drop policy if exists "org members can view icfr_changes" on public.icfr_changes;
 create policy "org members can view icfr_changes" on public.icfr_changes for select using (is_org_member(organization_id));
+
+-- Phase 3: platform administration (live table/function from 20260907080324 + reconcile; the harness only needs the contract).
+create table if not exists public.platform_admins (user_id uuid primary key references auth.users(id) on delete cascade);
+create or replace function public.is_platform_admin() returns boolean language sql security definer stable set search_path = public as
+  $$ select exists (select 1 from public.platform_admins where user_id = auth.uid()) $$;

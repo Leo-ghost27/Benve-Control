@@ -1,3 +1,4 @@
+import { NewsRibbon, PublicFooter } from "@/components/public/PublicChrome";
 const ledger = [
   {
     id: "CTRL-014",
@@ -13,7 +14,7 @@ const ledger = [
   },
   {
     id: "CTRL-032",
-    framework: "OCC",
+    framework: "SOX 404",
     name: "Third-party risk",
     status: "Cleared",
   },
@@ -33,6 +34,8 @@ const statusStyles: Record<string, string> = {
 
 export default function Home() {
   return (
+    <>
+    <NewsRibbon />
     <main className="min-h-screen">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <span className="font-display text-lg font-bold tracking-tight">
@@ -63,10 +66,10 @@ export default function Home() {
             Benve Control
           </h1>
           <p className="mt-6 max-w-xl text-xl font-medium text-paper/90 sm:text-2xl">
-            The Digital Compliance Platform for Fintechs
+            Internal-control work, organised in one place
           </p>
           <p className="mt-4 max-w-lg text-base text-mute sm:text-lg">
-            SOX 404/ICFR and OCC readiness—built for fintechs.
+            Workflow software for SOX 404 / ICFR readiness: risks and controls, testing, evidence, deficiencies, review and reporting. It supports your team and your auditors; it does not give audit, legal or regulatory advice.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-4">
@@ -94,7 +97,7 @@ export default function Home() {
             <span className="font-mono text-xs uppercase tracking-[0.15em] text-mute">
               Control ledger
             </span>
-            <span className="font-mono text-xs text-mute">Q3</span>
+            <span className="font-mono text-xs text-mute">Illustrative sample, not client data</span>
           </div>
           <ul>
             {ledger.map((item) => (
@@ -165,19 +168,19 @@ export default function Home() {
             },
             {
               title: "External Auditor Coordination",
-              body: "Give your external auditor a controlled, read-only evidence index.",
+              body: "Share only approved records with your external auditor, track their requests and your responses.",
             },
             {
-              title: "Continuous Controls Monitoring",
-              body: "Monitor key controls and exceptions on an ongoing basis.",
+              title: "Controls Monitoring (manual and import-based)",
+              body: "Record, import and investigate control alerts with owners, follow-ups and trends. Entry is manual or by CSV; there are no live system connectors.",
             },
             {
-              title: "Pre-IPO & Accelerated Filer Readiness",
-              body: "Assess maturity, gaps, and remediation for IPO or accelerated filer status.",
+              title: "Readiness Assessments",
+              body: "Score readiness against a versioned checklist, track gaps and a remediation roadmap. Scores are planning indicators, not a determination of filer status or IPO readiness.",
             },
             {
               title: "Multi-Entity & ITGC Depth",
-              body: "Roll up ICFR across subsidiaries, with structured ITGC workpapers.",
+              body: "Roll up ICFR across legal entities, with ITGC system inventory, control mapping and dependency impact review.",
             },
           ].map((f) => (
             <div key={f.title} className="rounded-xl border border-line bg-panel p-5">
@@ -202,5 +205,7 @@ export default function Home() {
         </div>
       </div>
     </main>
+    <PublicFooter />
+    </>
   );
 }

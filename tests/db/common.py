@@ -30,13 +30,14 @@ run("create or replace function org_role(p uuid) returns text language sql stabl
     "$$ select role::text from organization_members where organization_id=p and user_id=auth.uid() limit 1 $$")
 run_file(f"{ROOT}/supabase/migrations/20260905154818_task45_ccm_exception_intelligence.sql")
 run_file(f"{ROOT}/tests/db/live_stubs.sql")
-for m in sorted(glob.glob(f"{ROOT}/supabase/migrations/2026101*_phase2_*.sql") + glob.glob(f"{ROOT}/supabase/migrations/202610[2-9]*_phase2_*.sql")):
+for m in sorted(glob.glob(f"{ROOT}/supabase/migrations/2026101*_phase[23]_*.sql") + glob.glob(f"{ROOT}/supabase/migrations/202610[2-9]*_phase[23]_*.sql")):
     run_file(m, twice=True)          # every Phase 2 migration must be idempotent
 run("grant usage on schema public, auth to authenticated")
+run("grant usage on schema public to anon")
 run("grant all on all tables in schema public to authenticated")
 run("grant select on auth.users to authenticated")
 run("""do $$ declare r record; begin for r in select oid::regprocedure p from pg_proc
-   where pronamespace='public'::regnamespace and proname not like 'p2\\_%' loop
+   where pronamespace='public'::regnamespace and proname not like 'p2\\_%' and proname not like 'p3\\_%' loop
    execute 'grant execute on function '||r.p||' to authenticated'; end loop; end $$""")
 run("""do $$ declare r record; begin for r in select oid::regprocedure p from pg_proc
    where pronamespace='public'::regnamespace and proname in ('p2_role','p2_has_role','p2_is_internal','p2_org_members','p2_approve_ccm_batch')
@@ -63,6 +64,11 @@ def as_user(name):
     run("reset role"); run("set role authenticated")
     run("select set_config('request.jwt.claim.sub', %s, false)", (users[name],))
 def as_super(): run("reset role")
+def as_anon():
+    run("reset role"); run("set role anon"); run("select set_config('request.jwt.claim.sub', '', false)")
+def as_admin():
+    """A platform administrator: an ordinary authenticated user listed in platform_admins."""
+    run("reset role"); run("set role authenticated"); run("select set_config('request.jwt.claim.sub', %s, false)", (users['owner'],))
 
 results = []
 def test(name):

@@ -51,6 +51,10 @@ export default async function AdminPage() {
         <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-paper">
           Admin Console
         </h1>
+        <nav aria-label="Operator tools" className="mt-3 flex flex-wrap gap-2 text-xs">
+          <Link href="/admin/news" className={inputClass}>Product updates &amp; ribbon</Link>
+          <Link href="/admin/inquiries" className={inputClass}>Contact &amp; demo requests</Link>
+        </nav>
       </div>
 
       <div className="mb-6 grid grid-cols-3 gap-3">
