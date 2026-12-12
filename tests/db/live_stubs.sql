@@ -207,3 +207,13 @@ create policy "org members can view icfr_changes" on public.icfr_changes for sel
 create table if not exists public.platform_admins (user_id uuid primary key references auth.users(id) on delete cascade);
 create or replace function public.is_platform_admin() returns boolean language sql security definer stable set search_path = public as
   $$ select exists (select 1 from public.platform_admins where user_id = auth.uid()) $$;
+
+-- Phase 3 billing: live table from 20260907080324 (the harness does not load that migration).
+create table if not exists public.organization_billing (
+  organization_id uuid primary key references public.organizations(id) on delete cascade,
+  stripe_customer_id text, stripe_subscription_id text, plan text, billing_status text not null default 'none',
+  trial_end date, current_period_end date, updated_at timestamptz not null default now(),
+  constraint organization_billing_status_check check (billing_status = any (array['none','trialing','active','past_due','canceled'])));
+alter table public.organization_billing enable row level security;
+drop policy if exists "org owners can view own billing" on public.organization_billing;
+create policy "org owners can view own billing" on public.organization_billing for select using (is_org_member(organization_id) and org_role(organization_id) = any (array['owner','admin']));

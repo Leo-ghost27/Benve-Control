@@ -33,3 +33,17 @@ export function priceIdForPlan(plan: string): string {
   }
   return priceId;
 }
+
+export const PLAN_KEYS = Object.keys(PLAN_PRICE_ENV);
+
+/** Reverse lookup: which plan does this Stripe price id belong to (from the configured environment)? */
+export function planForPriceId(priceId: string | null): string | null {
+  if (!priceId) return null;
+  for (const [plan, envVar] of Object.entries(PLAN_PRICE_ENV)) if (process.env[envVar] && process.env[envVar] === priceId) return plan;
+  return null;
+}
+
+/** Paid subscriptions are OFF unless the owner has explicitly switched billing on (BILLING_ENABLED=true) after approving the billing model. */
+export function billingEnabled(): boolean {
+  return process.env.BILLING_ENABLED === "true";
+}

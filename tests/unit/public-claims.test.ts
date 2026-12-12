@@ -30,3 +30,26 @@ describe("public site claims", () => {
     expect(copy).not.toMatch(/card number|cvc|cvv/);
   });
 });
+
+describe("billing safety defaults", () => {
+  it("paid subscriptions are off unless BILLING_ENABLED is explicitly true", async () => {
+    const { billingEnabled } = await import("@/lib/stripe/client");
+    const prev = process.env.BILLING_ENABLED;
+    delete process.env.BILLING_ENABLED; expect(billingEnabled()).toBe(false);
+    process.env.BILLING_ENABLED = "false"; expect(billingEnabled()).toBe(false);
+    process.env.BILLING_ENABLED = "1"; expect(billingEnabled()).toBe(false);
+    process.env.BILLING_ENABLED = "true"; expect(billingEnabled()).toBe(true);
+    if (prev === undefined) delete process.env.BILLING_ENABLED; else process.env.BILLING_ENABLED = prev;
+  });
+  it("the webhook verifies the signature against the raw body and never trusts a redirect", () => {
+    const route = readFileSync("src/app/api/stripe/webhook/route.ts", "utf8");
+    expect(route).toContain("request.text()"); expect(route).toContain("constructEvent(body, signature, webhookSecret)");
+    const checkout = readFileSync("src/app/api/stripe/checkout/route.ts", "utf8");
+    expect(checkout).toContain("billingEnabled()");
+    expect(checkout).not.toMatch(/billing_status['"]?\s*:\s*['"]active/);
+  });
+  it("the portal takes its customer from the signed-in workspace's own billing record, never from the request", () => {
+    const portal = readFileSync("src/app/api/stripe/portal/route.ts", "utf8");
+    expect(portal).toContain('.eq("organization_id", ctx.org.id)'); expect(portal).not.toMatch(/request\.json\(\)/);
+  });
+});

@@ -54,6 +54,7 @@ export default async function AdminPage() {
         <nav aria-label="Operator tools" className="mt-3 flex flex-wrap gap-2 text-xs">
           <Link href="/admin/news" className={inputClass}>Product updates &amp; ribbon</Link>
           <Link href="/admin/inquiries" className={inputClass}>Contact &amp; demo requests</Link>
+          <Link href="/admin/billing" className={inputClass}>Billing operations</Link>
         </nav>
       </div>
 

@@ -16,7 +16,7 @@ checked in a browser, on Vercel, or with a real Stripe or email account.
 | Signup / login | GitHub OAuth only | No email+password, verification, password reset | **Blocked:** needs owner decision and Supabase Auth provider/SMTP configuration |
 | Invitations | hashed, single-use, 7-day, email-bound tokens (Phase 2) | no email delivery; link is copied by hand | Partly done |
 | Operator console | `/admin` (orgs, contracts, billing view); firm→client register, add client, deletion requests in settings | needs review against Module 3 list | Not started this phase |
-| Stripe | checkout route, webhook route, `organization_billing` (0 rows live) | no event-ID dedupe, no stale-event guard, sets `active` on checkout completion, no portal, no entitlements, can start a second subscription, price IDs not documented in `.env.example` | **Blocked:** billing-unit decision |
+| Stripe | checkout route, webhook route, `organization_billing` (0 rows live) | Was: no event-ID dedupe, no stale-event guard, `active` on checkout completion, no portal, no entitlements, second subscription possible, price IDs undocumented | **Hardened (see below). Paid subscriptions stay OFF (`BILLING_ENABLED`) until the billing-unit decision.** |
 | Email | none | any provider | **Blocked** |
 | Ops / recovery | none documented | backups, restore, rollback, monitoring | Not started |
 | Security hygiene | hard-coded platform-admin email inside migration `20260907080324` | document / move to an admin-managed table | Noted |
@@ -37,3 +37,19 @@ checked in a browser, on Vercel, or with a real Stripe or email account.
 | Contact form + spam/rate limits | Yes | DB tests; live anon submit (rolled back) | Live DB | same | No email notification; no CAPTCHA |
 | Public copy accuracy | Yes | Unit guard | n/a | `public-claims.test.ts` | Owner review of wording |
 | Stripe billing | Existing minimal code only | No | n/a | n/a | See gap matrix |
+
+
+## Billing foundation (built; migrations `20261023000200` and `...210` written and tested locally, NOT yet applied to live)
+
+What changed (no charging is possible without `BILLING_ENABLED=true` plus your Stripe keys and price IDs):
+- Webhook: signature verified on the raw body; every event id is claimed once (`billing_webhook_events`); duplicates acknowledged; in-flight deliveries get 409; failures recorded and answered 500 so Stripe retries; unattributable events recorded as ignored.
+- Paid access comes only from Stripe's subscription object. "Checkout completed" never grants access by itself; an `incomplete` subscription grants nothing.
+- Stale protection: a database function refuses any state older than the stored one.
+- Entitlements (`p3_entitlement`): never-billed workspaces are unaffected; active/trialing full; past due = full for a **7-day grace** then read-only; cancelled = read-only. Records stay readable and downloadable in every state. Enforced in the database for ordinary signed-in writes (53 tables in the test database) and in the app's action gate. **Not covered:** privileged database workflow functions called directly with a user session (the app's actions check first).
+- Operator console `/admin/billing`: failed/recent webhook events, explicit "activate billing" (creates no subscription), reconcile-from-Stripe repair.
+- Customer portal route (`/api/stripe/portal`): owner/admin of the signed-in workspace only; customer is read from that workspace's own record.
+
+Tests: `tests/db/run_billing_tests.py` 16/16; `tests/unit/stripe-events.test.ts` and billing guards (52 unit tests total).
+**Not tested:** anything against real Stripe (checkout, portal, real webhook delivery, trial lifecycle, real renewals/failures). Those need your Stripe test-mode keys and a registered webhook endpoint.
+
+Owner decisions this depends on: billing unit; whether 7 days grace and read-only-after-cancellation are right; trial policy; prices.
